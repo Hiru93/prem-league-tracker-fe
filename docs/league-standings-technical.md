@@ -50,9 +50,9 @@ read correctly in both languages.
 
 ## Route
 
-- Path: `/` (or `/standings`, per whatever `frontend-architecture-technical.md`
-  settles as the route table — this is the app's landing route).
-- Component: `LeagueStandingsPage`.
+- Path: `/leagues/:leagueSlug` (per `frontend-architecture-technical.md`'s route table — this is the entry point *into* a league, not the site's landing route; the site's actual landing route is `/`, the league picker, see `league-picker-technical.md`).
+- Component: `StandingsPage` (renamed from `LeagueStandingsPage` — "league" is now implicit in every route under `/leagues/:leagueSlug`, so the component names in this feature area dropped the redundant prefix; see `frontend-architecture-technical.md`'s file tree).
+- `leagueSlug` is read via `useParams()` and passed to `getStandings` below — it is never used to filter/derive anything client-side, purely a routing/query key.
 
 ## Component structure
 
@@ -81,9 +81,12 @@ Define (or consume, if already defined in the shared API slice) an endpoint,
 e.g.:
 
 ```ts
-// api/leagueApi.ts (extends the shared apiSlice from backend-api-contract-technical.md)
-getStandings: builder.query<StandingsEntry[], void>({
-  query: () => 'standings',
+// features/standings/standingsApi.ts (injectEndpoints on baseApi, per frontend-architecture-technical.md)
+getStandings: builder.query<StandingsEntry[], { leagueSlug: string; seasonId?: string }>({
+  query: ({ leagueSlug, seasonId }) => ({
+    url: `leagues/${leagueSlug}/seasons/${seasonId ?? 'current'}/standings`,
+    // seasonId omitted/'current' resolves server-side to the league's active season — see Season scoping above
+  }),
   providesTags: ['Standings'],
 }),
 ```
@@ -95,7 +98,9 @@ mirror it from the shared API types module.
 In the component:
 
 ```ts
-const { data: standings, isLoading, isError, refetch } = useGetStandingsQuery();
+const { leagueSlug } = useParams();
+const [seasonId] = useSearchParams(); // or the SeasonSelector's own state, per "Season scoping" above
+const { data: standings, isLoading, isError, refetch } = useGetStandingsQuery({ leagueSlug, seasonId });
 ```
 
 No Redux slice (local UI state) is required for the base table — sort order
@@ -187,14 +192,15 @@ function rankPlayers(entries: StandingsEntry[]): RankedEntry[] {
 
 ## Cross-references
 
-- `player-profile-technical.md` — the destination of each row's link, and how
+- `league-picker-technical.md` — how a visitor arrives at `:leagueSlug` in the first place.
+- `player-profile-technical.md` — the destination of each row's link (now `/leagues/:leagueSlug/players/:playerId`), and how
   it independently re-derives/fetches this same player's rank, also scoped to
   a season.
 - `tournament-stage-technical.md` — where the underlying per-stage points
   that sum into `totalPoints` are displayed per-stage, and where the `isFinal`
   stage flag is documented (final-tournament results are excluded from this
-  page's totals).
+  page's totals). `excluded` stages (backend `Stage.excluded`) are likewise never reflected in `totalPoints` — the backend's aggregation already filters them out server-side, so this page never needs to filter by `excluded` itself.
 - `final-tournament-technical.md` — the display-only Top-8 final results page;
   explicitly does **not** feed into the totals shown here.
 - `backend-api-contract-technical.md` — exact response shape for the
-  standings endpoint, including the season parameter once documented there.
+  standings endpoint, including the league/season path parameters.
