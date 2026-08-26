@@ -54,6 +54,25 @@ name-matching or deduplication itself; it trusts and displays what the backend
 returns. See `player-profile-overview.md` for how this shows up on a player's
 own page.
 
+## Seasons (2026-08-26 decision)
+
+The league now runs as a fresh season each year rather than one endless
+league. This page always shows one season's standings at a time, defaulting
+to the **currently active season** so a visitor landing on the site sees
+"who's winning right now" without having to choose anything. A season
+selector lets a visitor look back at a completed season's final standings;
+switching seasons swaps the table's contents in place — it does not take the
+visitor to a different page. Points, ranks, and Top-8 status are always
+computed within the selected season only; a player's history across multiple
+seasons is on their profile page instead (see `player-profile-overview.md`).
+
+## Language
+
+The page is available in both Italian and English via a language switcher
+(see `frontend-architecture-overview.md` for where the switcher lives in the
+overall layout). All labels, column headers, and messages shown here are
+translated — this page has no hardcoded English/Italian text.
+
 ## Empty / not-yet-started states
 
 If the league has no stages recorded yet, the page shows a friendly empty
@@ -65,3 +84,6 @@ headers.
 - Clicking a player row goes to their profile — see `player-profile-overview.md`.
 - The stages that feed into these totals are documented in
   `tournament-stage-overview.md`.
+- The season-ending Top-8 final tournament has its own display-only page,
+  `final-tournament-overview.md` — its results never change the totals shown
+  here.

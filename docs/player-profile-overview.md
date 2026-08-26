@@ -46,6 +46,21 @@ attributed to them. See `player-technical.md` in the backend repo
 actually works, and `player-profile-technical.md` in this repo for how the
 frontend consumes the result.
 
+## Seasons (2026-08-26 decision)
+
+The league now runs fresh each season, and a player can have participated in
+several. This page defaults to showing the player's **current season**
+history (matching the default on the standings page), with a way to expand
+and see their record from past seasons too — total points, final rank, and
+whether they made the Top-8 final, for each season they played. This keeps
+the profile as the single place to see a player's whole track record, not
+just their current-season slice.
+
+## Language
+
+Available in both Italian and English via the site-wide language switcher —
+see `league-standings-overview.md`.
+
 ## Navigation
 
 - Reached by clicking a player's row on the League Standings page, or by
@@ -61,7 +76,9 @@ frontend consumes the result.
 ## Related pages
 
 - `league-standings-overview.md` for how rank and Top-8 status are computed
-  league-wide.
+  league-wide, and for the season default this page follows.
 - `tournament-stage-overview.md` for the stage-level view this page's rows
   summarize.
 - `decklists-overview.md` for what each stage row links to.
+- `final-tournament-overview.md` for the season's Top-8 final results, if
+  this player qualified.

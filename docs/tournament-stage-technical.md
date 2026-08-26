@@ -7,6 +7,43 @@ floored at 1); this page never performs that calculation — see
 `backend-api-contract-technical.md` for the exact fields the stage-results
 endpoint returns.
 
+## `isFinal` stages (2026-08-26 decision)
+
+Per §8a decision 2, the season-ending Top-8 final tournament is ingested like
+any other stage but flagged `isFinal: true` on the stage record (see
+`backend-api-contract-technical.md` and the backend's
+`league-scoring-technical.md`, which excludes `isFinal` stages from the
+points aggregation). This page must not present a final stage's placements as
+if they earned league points:
+
+- When `StageMeta`/`StagePlacements` for the currently viewed `stageId` has
+  `isFinal: true`, `PlacementsTable` either (a) does not render its usual
+  "Points earned" column at all for this stage, or (b) renders it but with a
+  visible note that these placements are for the final only and are excluded
+  from league standings — pick (a) for a cleaner UI, since the two states
+  (regular stage vs. final) look meaningfully different anyway.
+- Instead of (or alongside) the placements table, an `isFinal` stage links to
+  (or embeds a compact summary card for) the dedicated
+  `final-tournament-technical.md` page/component, which is the canonical
+  place the final's bracket/standings and champion callout live. Preferred
+  approach: `TournamentStagePage` detects `isFinal` and renders a
+  `FinalStageSummary` component (stage meta + a "View Final Tournament →"
+  link to `/final`, see `final-tournament-technical.md`) in place of the
+  normal `PlacementsTable`, rather than duplicating the bracket rendering
+  logic on this page.
+- `StageSelector` may visually distinguish the final stage in its list (e.g.
+  a trophy icon/badge) so users don't mistake it for a regular tappa before
+  navigating into it.
+
+## i18n (2026-08-26 decision)
+
+Per §8a decision 5, `StageMeta` labels, `PlacementsTable` column headers
+("Placement"/"Player"/"Points"/"Decklist"), the final-stage note/link text,
+and all loading/error/empty-state copy on this page are sourced from the
+`en`/`it` string sets (see `frontend-architecture-technical.md`), not
+hardcoded — including the stage name/date if the backend ever localizes those,
+otherwise dates are formatted via the i18n library's locale-aware formatter.
+
 ## Route
 
 - Path: `/stages/:stageId`.
@@ -127,5 +164,8 @@ from the URL param, not duplicated into app state.
 - `decklists-technical.md` — destination of each row's decklist link.
 - `player-profile-technical.md` — destination of each row's player-name link.
 - `league-standings-technical.md` — where this stage's points roll up into
-  the league total.
-- `backend-api-contract-technical.md` — exact endpoint/response shapes.
+  the league total (not applicable for `isFinal` stages).
+- `final-tournament-technical.md` — where an `isFinal` stage's results are
+  actually displayed (bracket/standings, champion callout).
+- `backend-api-contract-technical.md` — exact endpoint/response shapes,
+  including the `isFinal` flag.

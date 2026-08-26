@@ -14,6 +14,40 @@ this doc assumes (and you should confirm against that file) a response
 resembling a list of `{ playerId, playerName, totalPoints, stagesAttended }`
 entries, already aggregated server-side.
 
+## Season scoping (2026-08-26 decision)
+
+Per §8a decision 4 (multi-season support) in the project briefing, standings
+are no longer a single all-time list — they are scoped to a `Season`. The
+page defaults to the **current active season** (whatever the backend flags
+as active/open — see `backend-api-contract-technical.md` for the exact field
+once that doc is updated) rather than requiring the visitor to pick one.
+
+- Route: keep `/` (or `/standings`) as the default route for the current
+  season, with an optional `?season=:seasonId` query param (or a
+  `SeasonSelector` control, similar in spirit to `StageSelector` in
+  `tournament-stage-technical.md`) to view a past season's final standings.
+- `getStandings` becomes parameterized by season, e.g.
+  `useGetStandingsQuery(seasonId)` where `seasonId` defaults to `undefined`/
+  `'current'` and the backend resolves that to the active season server-side —
+  do not have the frontend guess which season is "current" by date math.
+- Rank/Top-8/tie-break logic (`rankPlayers`) is unchanged, but is now always
+  computed **within one season's** `standings` array — never merge entries
+  across seasons.
+- A season switch is a data refetch (new `seasonId` param), not a route
+  change to a different page — the page identity ("league standings") stays
+  the same, only the season in view changes.
+
+## i18n (2026-08-26 decision)
+
+Per §8a decision 5, all user-facing strings on this page (table headers —
+Rank/Player/Total Points/Stages Attended, the empty-state message, error
+banner text, the season selector label) are sourced from the `en`/`it` string
+sets defined in `frontend-architecture-technical.md`'s i18n setup, not
+hardcoded. Numbers (points, rank ordinals) and dates (if a season's date
+range is shown) should be formatted via the i18n library's locale-aware
+formatting rather than manual string concatenation, so ordinals/pluralization
+read correctly in both languages.
+
 ## Route
 
 - Path: `/` (or `/standings`, per whatever `frontend-architecture-technical.md`
@@ -154,8 +188,13 @@ function rankPlayers(entries: StandingsEntry[]): RankedEntry[] {
 ## Cross-references
 
 - `player-profile-technical.md` — the destination of each row's link, and how
-  it independently re-derives/fetches this same player's rank.
+  it independently re-derives/fetches this same player's rank, also scoped to
+  a season.
 - `tournament-stage-technical.md` — where the underlying per-stage points
-  that sum into `totalPoints` are displayed per-stage.
+  that sum into `totalPoints` are displayed per-stage, and where the `isFinal`
+  stage flag is documented (final-tournament results are excluded from this
+  page's totals).
+- `final-tournament-technical.md` — the display-only Top-8 final results page;
+  explicitly does **not** feed into the totals shown here.
 - `backend-api-contract-technical.md` — exact response shape for the
-  standings endpoint.
+  standings endpoint, including the season parameter once documented there.

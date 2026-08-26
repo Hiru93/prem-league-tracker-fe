@@ -2,6 +2,45 @@
 
 See `player-profile-overview.md` for the product description.
 
+## Season scoping (2026-08-26 decision)
+
+Per §8a decision 4, a player's participation is now tracked per `Season`.
+Decision for this page: **default to the current active season** (mirroring
+`league-standings-technical.md`'s default), but let the visitor expand to see
+the player's full history across all past seasons on the same page, rather
+than forcing a separate route per season — a player's profile is meant to be
+the one place to see everything about them, and season-by-season history is
+a natural part of that.
+
+- `getPlayer` is parameterized similarly to standings:
+  `useGetPlayerQuery({ playerId, seasonId })`, where `seasonId` defaults to
+  `undefined`/`'current'` and the backend resolves "current." `totalPoints`,
+  `overallRank`, and `stageHistory` in the response are for the resolved
+  season only.
+- A separate, lighter section/tab — e.g. `SeasonHistorySection` — lists the
+  player's past seasons (season label + total points + final rank + whether
+  they made the Top-8/final that season) so a multi-season veteran's whole
+  track record is visible without re-fetching the full `stageHistory` payload
+  for every past season up front. Fetch each past season's detail lazily
+  (on expand/click), not all at once on page load.
+- `StageHistoryTable` always renders only the currently-selected season's
+  stages; switching the season selector (shared component/pattern with
+  `league-standings-technical.md`) re-fetches `getPlayer` for that season
+  rather than filtering a combined all-seasons list client-side.
+- `isFinal` stages (see `tournament-stage-technical.md`) still appear as a
+  row in `stageHistory` if the player competed in the final, but that row's
+  points must not be added into `totalPoints` — confirm in
+  `backend-api-contract-technical.md` whether the backend already excludes it
+  server-side (preferred) or whether the frontend needs to filter it out of
+  any client-side sum; do not double-count.
+
+## i18n (2026-08-26 decision)
+
+Per §8a decision 5, `PlayerHeader` labels (rank, Top-8/qualifying badge,
+season selector), `StageHistoryTable` column headers, the season-history
+section's labels, and all loading/error/empty-state copy are sourced from
+the `en`/`it` string sets (see `frontend-architecture-technical.md`).
+
 ## Route
 
 - Path: `/players/:playerId`.
@@ -156,10 +195,13 @@ cross-linking between these pages consistent).
 ## Cross-references
 
 - `league-standings-technical.md` — source of the ranking/tie-break logic
-  reused here.
+  reused here, and of the season-default/season-selector pattern reused here.
 - `tournament-stage-technical.md` — the per-stage view this page's rows
-  summarize a subset of.
-- `decklists-technical.md` — destination of each stage row's decklist link.
+  summarize a subset of, including the `isFinal` flag.
+- `decklists-technical.md` — destination of each stage row's decklist link,
+  including the hidden-until-stage-closes state.
+- `final-tournament-technical.md` — if this player made the Top-8 final, the
+  page their final-stage row (if shown) points to for full results.
 - `backend-api-contract-technical.md` — exact endpoint/response shapes.
 - `prem-league-tracker-be/docs/player-technical.md` — backend player
   reconciliation logic (identity resolution) referenced above.
