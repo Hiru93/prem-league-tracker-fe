@@ -402,7 +402,7 @@ PATCH /admin/leagues/:leagueId/stages/:stageId/placements/:placementId
 PATCH /admin/leagues/:leagueId/decklists/:decklistId/entries/:entryId
 ```
 
-Corrects a single placement (`finalRank`, recomputes `points` server-side) or a single decklist entry (card name, quantity, sideboard flag) when melee.gg data has an error a re-sync won't fix (per `data-model-technical.md`'s note on `Placement`/`Decklist` corrections). Each write produces an `AuditLog` row (`PLACEMENT_CORRECT` / `DECKLIST_ENTRY_CORRECT`) capturing before/after values — the admin panel does not need to build its own diff/history view on top of this, the audit log (below) already exposes it.
+Corrects a single placement (`finalRank`, recomputes `points` server-side) or a single decklist entry (card name, quantity, sideboard flag) when melee.gg data has an error a re-sync won't fix (per `data-model-technical.md`'s note on `StagePlacement`/`Decklist` corrections). Each write produces an `AuditLog` row (`PLACEMENT_CORRECT` / `DECKLIST_ENTRY_CORRECT`) capturing before/after values — the admin panel does not need to build its own diff/history view on top of this, the audit log (below) already exposes it.
 
 ### Player merge
 
