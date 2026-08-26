@@ -3,6 +3,57 @@
 See `decklists-overview.md` for the product description. This doc covers
 grouping logic, card image handling, and safe rendering of external data.
 
+## Decklist visibility (2026-08-26 decision)
+
+Per §8a decision 6, decklists are now gated by a configurable
+decklist-visibility setting (default: **hidden until the stage closes**, to
+avoid meta-leaking mid-event), toggleable via `admin-panel-technical.md`. The
+backend is the source of truth for whether a given decklist is currently
+visible — the frontend never decides this itself, and a hidden decklist's
+card data is not served to a logged-out/non-admin request in the first place
+(don't rely on the frontend to hide data the API already sent).
+
+- Expect the decklist reference on a stage placements row / player stage
+  history row (see `tournament-stage-technical.md` /
+  `player-profile-technical.md`) to now carry a visibility indicator (e.g.
+  `decklistId: null` plus a separate `decklistHidden: true`-style flag, or an
+  equivalent — confirm the exact field in `backend-api-contract-technical.md`
+  once updated) distinct from "no decklist was ingested at all." The two
+  cases render differently:
+  - No decklist ingested → existing "no decklist available" affordance
+    (disabled link), as already documented above.
+  - Decklist exists but is currently hidden → the row's decklist control
+    renders as a distinct, non-clickable "Hidden until stage closes" badge/
+    affordance instead of a disabled link, so visitors understand *why* it's
+    unavailable rather than assuming it's missing data.
+- If a logged-out visitor navigates directly to
+  `/stages/:stageId/players/:playerId/decklist` for a currently-hidden
+  decklist (e.g. a stale/guessed URL), `DecklistPage` renders a dedicated
+  `HiddenState` ("This decklist is hidden until the stage closes") in place
+  of `EmptyState`/`ErrorBanner` — distinct from both, since it's neither a
+  data-completeness gap nor an error, but a deliberate, expected gate.
+- Visibility flips to visible automatically once the stage closes (a backend-
+  side state transition, not something the frontend polls for or computes),
+  or immediately if an admin uses the override in `admin-panel-technical.md`.
+  Since RTK Query only refetches on demand/cache expiry, a visitor viewing a
+  just-closed stage may see the hidden state until the next refetch — this is
+  an acceptable staleness window given `keepUnusedDataFor` defaults
+  documented in `backend-api-contract-technical.md`, not a bug to work around
+  with polling.
+- Being logged in as admin does not, by itself, need to bypass this gate in
+  the UI — the admin panel's override (toggling the setting) is the
+  documented path (see `admin-panel-technical.md`) rather than the public
+  decklist page silently behaving differently for an authenticated admin.
+
+## i18n (2026-08-26 decision)
+
+Per §8a decision 5, `DecklistHeader` labels, section headings ("Mainboard"/
+"Sideboard"), the new hidden-decklist message, and all loading/error/empty-
+state copy are sourced from the `en`/`it` string sets (see
+`frontend-architecture-technical.md`). Card names themselves are never
+translated (they're external MTG card data, rendered as plain text per the
+safe-rendering section below, regardless of UI language).
+
 ## Route
 
 - Path: `/stages/:stageId/players/:playerId/decklist`.
@@ -179,5 +230,7 @@ sources. Render them as plain text only:
 
 - Linked from `tournament-stage-technical.md` (stage placements rows) and
   `player-profile-technical.md` (a player's per-stage history rows).
-- `backend-api-contract-technical.md` for the exact decklist endpoint and
-  `CardEntry` shape.
+- `backend-api-contract-technical.md` for the exact decklist endpoint,
+  `CardEntry` shape, and the decklist-visibility field once documented.
+- `admin-panel-technical.md` for the decklist-visibility setting toggle and
+  the manual override.

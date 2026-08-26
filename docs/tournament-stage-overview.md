@@ -44,6 +44,22 @@ weight higher placements more heavily. The exact formula lives in the
 backend's scoring documentation; this page is purely a consumer of the
 already-computed number and never recalculates or second-guesses it.
 
+## The final tournament is a different kind of stage (2026-08-26 decision)
+
+The season-ending Top-8 final tournament is technically ingested the same way
+a normal stage is, but it is **not** a normal stage for scoring purposes: its
+placements are display-only and never earn league points (see §8a decision 2
+in the project briefing). When the selected "stage" is the final, this page
+does not show a points column implying otherwise — instead it points the
+visitor to the dedicated final-tournament page, which shows the bracket/
+standings and highlights the champion. See `final-tournament-overview.md`.
+
+## Language
+
+Available in both Italian and English via the site-wide language switcher —
+see `league-standings-overview.md` for the equivalent note. All labels on
+this page (including the final-tournament callout) are translated.
+
 ## Empty / edge states
 
 - A stage with no recorded results yet shows an empty/"not yet played" state.
@@ -54,7 +70,9 @@ already-computed number and never recalculates or second-guesses it.
 
 ## Related pages
 
-- Points shown here roll up into `league-standings-overview.md`.
+- Points shown here roll up into `league-standings-overview.md` (regular
+  stages only — see above).
 - Decklist links lead to `decklists-overview.md`.
 - A player's full stage history (across all stages) is on their
   `player-profile-overview.md` page.
+- The final tournament's own results page is `final-tournament-overview.md`.

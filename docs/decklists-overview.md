@@ -62,6 +62,26 @@ formatting or markup. A card with an unusual name (special characters,
 non-Latin script, etc.) should render literally as text, not be executed or
 styled as HTML.
 
+## Decklists can be hidden until a stage closes (2026-08-26 decision)
+
+To avoid revealing what someone brought to an event while it's still in
+progress (meta-leaking), decklists are hidden by default until their stage
+closes. A visitor browsing an in-progress stage sees a "Hidden until stage
+closes" indicator in place of a decklist link, rather than a missing/broken
+link — this makes clear the deck exists and will be viewable later, it's just
+not public yet. Once the stage closes, the decklist becomes visible
+automatically; an admin can also make one visible earlier via the admin panel
+if needed (see `admin-panel-overview.md`). This is a site-wide setting an
+admin can also turn off entirely, in which case decklists are visible as soon
+as they're ingested.
+
+## Language
+
+Available in both Italian and English via the site-wide language switcher —
+see `league-standings-overview.md`. Card names/text are shown as-is,
+regardless of the chosen UI language, since they're MTG card data, not
+site copy.
+
 ## Empty / edge states
 
 - A decklist that hasn't been ingested yet (e.g. the stage is very recent and
@@ -74,3 +94,4 @@ styled as HTML.
 ## Related pages
 
 - Reached from `tournament-stage-overview.md` and `player-profile-overview.md`.
+- The decklist-visibility setting is controlled from `admin-panel-overview.md`.
