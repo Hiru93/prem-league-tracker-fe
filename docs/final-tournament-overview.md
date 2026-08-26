@@ -54,6 +54,7 @@ state — for example, naming who currently occupies the Top-8 qualifying spots
 
 ## Related pages
 
+- `league-picker-overview.md` — since the site now hosts multiple leagues, this page always belongs to one specific league, reached the same way every other league page is.
 - `league-standings-overview.md` — the points-based standings that decide
   *who plays in* the final; explicitly not affected by this page's results.
 - `tournament-stage-overview.md` — the regular per-stage results view; the

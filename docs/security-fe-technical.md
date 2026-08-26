@@ -1,6 +1,6 @@
 # Frontend Security — Technical
 
-Scope: this app is a public, static, read-only SPA (React + Redux Toolkit, RTK Query, React Router) deployed to GitHub Pages, talking to a public unauthenticated backend API. There is no user authentication, no user-submitted content, and no frontend-held secrets by design. The concerns below are the ones that actually apply to that shape of app.
+Scope: this app is a public, static, mostly-read-only SPA (React + Redux Toolkit, RTK Query, React Router) deployed to GitHub Pages, talking to a public backend API. For ordinary visitors there is no authentication, no user-submitted content, and no frontend-held secrets by design — that part of the scope is unchanged. **Updated 2026-08-26 (second corner-case review)**: the app now also has a real, security-hardened admin login surface (`SUPER_ADMIN`/`ORGANIZER`/`MODERATOR` roles, JWT access token + rotating httpOnly refresh cookie, account lockout, per-league scoping) — see "Admin authentication" below, which supersedes any earlier assumption that the app has no auth at all. The concerns below cover both shapes: the public read-only majority of the app, and the admin surface layered on top.
 
 ## 1. No secrets ship client-side
 
@@ -61,8 +61,49 @@ Rules:
 - If a future feature wants to support actual rich text (e.g. Markdown in a stage's manually-written recap), it must go through a vetted sanitizing Markdown renderer with a restricted tag allowlist — not raw `dangerouslySetInnerHTML` — and that decision should be documented as an update to this file when it happens. No such feature exists as of this writing.
 - Route params (`stageId`, `playerId`, `decklistId` from the URL, per `frontend-architecture-technical.md`) are used only as opaque lookup keys passed to RTK Query endpoints — never rendered back into the page or into a request without going through the backend's own validation (a malformed id simply results in a `404` per `backend-api-contract-technical.md`, handled by the standard error-state UI).
 
+## 4. Admin authentication (rewritten 2026-08-26, second corner-case review)
+
+**Source of truth**: `prem-league-tracker-be/docs/security-technical.md`. This section states the frontend's implementation of that mechanism — it does not redesign it. Any prior version of this doc that hedged between "cookie session" and "bearer token in body" is superseded: the backend does both, for different tokens (see below).
+
+### 4.1 What the frontend holds, and where
+
+| Credential | Where it lives client-side | Frontend can read it? |
+|---|---|---|
+| Access token (JWT, ~15 min) | Redux slice (`adminAuthSlice`, in memory only) | Yes — it's the frontend's own copy, attached as `Authorization: Bearer <token>` |
+| Refresh token (opaque, ~30 days) | `httpOnly`, `Secure`, `SameSite=None` cookie (`refresh_token`), set by the backend | No — never read, never set, never inspected by frontend JS; the browser handles it automatically on requests to the backend origin |
+
+Neither token is ever written to `localStorage`/`sessionStorage`. This is a deliberate, unchanged-in-spirit continuation of this doc's original "no secrets in reachable storage" posture (§1 above), just now applied to a real session credential instead of only to API keys: a JWT in `localStorage` is readable by any script that ends up running on the page, and an XSS gap — however unlikely given §3's rendering discipline — would otherwise mean full admin account takeover instead of a time-boxed, in-memory-only exposure window.
+
+### 4.2 `credentials: 'include'` and CORS
+
+Every request to an admin endpoint (`/admin/*`) is made with `credentials: 'include'` (RTK Query's `fetchBaseQuery({ credentials: 'include' })`) so the browser attaches the `refresh_token` cookie automatically. This requires the backend's CORS config to echo back `Access-Control-Allow-Credentials: true` and a specific (non-wildcard) `Access-Control-Allow-Origin` — confirmed as the backend's actual configuration in `security-technical.md`'s CORS section.
+
+**Resolved (was flagged as an open item, fixed 2026-08-26)**: the frontend (GitHub Pages) and backend (Vercel) are genuinely different sites, so a `SameSite=Strict` cookie — as an earlier draft of `security-technical.md` specified — would never actually be attached by the browser to this cross-site `fetch`, silently breaking the refresh flow in production while appearing to work in any same-site local setup. `security-technical.md` has been corrected to `SameSite=None; Secure`, with the backend verifying the request's `Origin` header against `CORS_ORIGIN` on every cookie-authenticated route as the CSRF mitigation that relaxing `SameSite` requires. No frontend-side workaround is needed — `credentials: 'include'` (above) is sufficient once the cookie itself is `SameSite=None`.
+
+### 4.3 Silent refresh-on-401
+
+Implemented as a `baseQuery` wrapper in `api/baseApi.ts` — full code and rationale in `frontend-architecture-technical.md`'s "Admin auth state" section; this doc states the security properties that implementation must uphold:
+
+- Exactly one `POST /admin/auth/refresh` call per 401, even if multiple admin requests fail around the same time (de-duped via a shared in-flight promise) — avoids hammering the refresh endpoint and avoids a race where two refreshes both succeed and only one rotated cookie ends up valid.
+- The original failed request is retried **at most once** after a successful refresh — no retry loop if the retried request also 401s (that's a real, non-recoverable auth failure, not a transient one).
+- A failed refresh (cookie missing/expired, or the backend's theft-detection path revoking the whole session family — see `security-technical.md`) clears all client-held auth state (`adminAuthSlice`) and redirects to `/admin/login` — no state where the UI still shows "logged in" after refresh has definitively failed.
+
+### 4.4 Account lockout — no distinguishing UI
+
+Per `security-technical.md`'s anti-enumeration design, `POST /admin/auth/login` returns the same generic `401` for an unknown email, a wrong password, and a currently-locked account. The frontend's `LoginError` component renders one generic message ("Incorrect email or password") for every `401` from this endpoint — it does not branch on any response detail to show a distinct "account locked" state, since the backend deliberately doesn't provide one to distinguish. This is a case where less frontend cleverness is the correct, security-aligned behavior.
+
+### 4.5 Logout / logout-all
+
+`POST /admin/auth/logout` and `POST /admin/auth/logout-all` are plain RTK Query mutations, called from a visible "Log out" control (and a separate "Log out everywhere" control — see `admin-panel-technical.md`) always available once logged in. Both clear `adminAuthSlice` and reset the RTK Query cache client-side regardless of the network call's outcome, so a failed logout request never leaves the UI showing stale "still logged in" chrome.
+
+### 4.6 Role/league scoping is a UI convenience, not a security boundary
+
+The frontend reads `role` and `leagueAccess` (from the login response, see `backend-api-contract-technical.md`) to decide what to render — hiding league-management screens from a non-`SUPER_ADMIN`, hiding a league an `ORGANIZER` doesn't have access to. This is purely for a coherent UX (an admin shouldn't see controls they can't use); it provides **no actual access control** — every admin mutation is independently authorized server-side by `AdminAuthGuard` + `LeagueAccessGuard` (see `security-technical.md`), so a modified/stale client-side role check can never be the only thing standing between an admin and an action they're not allowed to perform.
+
 ## Related docs
 
-- `backend-api-contract-technical.md` — exact response shapes referenced above (`imageUrl`, `cardName`, etc.) and the embedded-Scryfall-data decision.
+- `backend-api-contract-technical.md` — exact response shapes referenced above (`imageUrl`, `cardName`, the `/admin/auth/*` and `/admin/*` endpoint shapes) and the embedded-Scryfall-data decision.
+- `admin-panel-technical.md` — the admin UI built on top of the auth state described here, including role-based navigation.
+- `frontend-architecture-technical.md` — where `adminAuthSlice` and the refresh-on-401 `baseQuery` wrapper actually live in the codebase.
 - `hosting-deployment-fe-technical.md` — where the CSP meta tag lives in the build output and how `VITE_API_BASE_URL` is injected at build time.
-- `frontend-architecture-technical.md` — component conventions (presentational components receiving props only) that make the rendering rules above easy to audit.
+- `prem-league-tracker-be/docs/security-technical.md` — source of truth for the actual login/refresh/lockout/audit-logging mechanism this section implements against.

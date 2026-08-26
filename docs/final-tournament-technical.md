@@ -27,11 +27,11 @@ stages are excluded server-side from the points aggregation behind
 
 ## Route
 
-- Path: `/final` (single route — one final per season, scoped implicitly to
+- Path: `/leagues/:leagueSlug/final` (per `frontend-architecture-technical.md`'s route table — added 2026-08-26 as this page's own dedicated route, confirming the corner-case review's decision that the final gets a real page rather than being folded into another screen). One final per season, scoped implicitly to
   the current/selected season the same way `league-standings-technical.md`
   resolves "current"; a past season's final is reached via that season's
-  context, e.g. `/final?season=:seasonId`, mirroring the season-selector
-  pattern documented there).
+  context, e.g. `/leagues/:leagueSlug/final?season=:seasonId`, mirroring the season-selector
+  pattern documented there — or via `season-archive-technical.md`'s past-season browsing.
 - Component: `FinalTournamentPage`.
 
 ## Component structure
@@ -47,9 +47,9 @@ FinalTournamentPage
 └─ EmptyState                      ("final not yet played" / Top-8 not yet finalized)
 ```
 
-- `FinalStandingsRow`'s player-name link goes to `/players/:playerId` (see
+- `FinalStandingsRow`'s player-name link goes to `/leagues/:leagueSlug/players/:playerId` (see
   `player-profile-technical.md`); its decklist link follows the same
-  `/stages/:stageId/players/:playerId/decklist` pattern as a regular stage
+  `/leagues/:leagueSlug/decklists/:decklistId` pattern as a regular stage
   (see `decklists-technical.md`), using the final's own `stageId` — the final
   is a real melee.gg-sourced stage, so decklist visibility rules (hidden
   until stage closes / admin override) apply identically here.
@@ -61,9 +61,11 @@ FinalTournamentPage
 ## Data fetching (RTK Query)
 
 ```ts
-getFinalTournament: builder.query<FinalTournamentResult, string | undefined /* seasonId */>({
-  query: (seasonId) => (seasonId ? `final?season=${seasonId}` : 'final'),
-  providesTags: ['Final'],
+// features/finalTournament/finalTournamentApi.ts
+getFinalTournament: builder.query<FinalTournamentResult, { leagueSlug: string; seasonId?: string }>({
+  query: ({ leagueSlug, seasonId }) =>
+    `leagues/${leagueSlug}/final${seasonId ? `?season=${seasonId}` : ''}`,
+  providesTags: ['FinalTournament'],
 }),
 ```
 

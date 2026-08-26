@@ -2,10 +2,7 @@
 
 ## What this page is
 
-The League Standings page is the home/landing view of the tracker. It answers the
-question "who's winning the league right now?" by showing every player who has
-participated in at least one stage (tappa) of the current league, ranked by their
-total points accumulated across all stages.
+The League Standings page answers the question "who's winning this league right now?" by showing every player who has participated in at least one stage (tappa) of the current season, ranked by their total points accumulated across all stages. **Updated 2026-08-26 (second corner-case review)**: since the site now hosts multiple leagues, this is no longer the site's home/landing view — the home page is the league picker (`league-picker-overview.md`); this page is what a visitor sees after choosing a league.
 
 ## What the user sees
 
@@ -81,9 +78,11 @@ headers.
 
 ## Related pages
 
+- `league-picker-overview.md` — the site's actual home page; how a visitor gets here.
 - Clicking a player row goes to their profile — see `player-profile-overview.md`.
 - The stages that feed into these totals are documented in
   `tournament-stage-overview.md`.
 - The season-ending Top-8 final tournament has its own display-only page,
   `final-tournament-overview.md` — its results never change the totals shown
   here.
+- `season-archive-overview.md` — browsing a *past* season's final standings from outside this page, rather than switching seasons in place here.

@@ -6,19 +6,23 @@ The frontend and backend are two separate repositories (`prem-league-tracker-fe`
 
 This document describes that contract from the frontend's point of view — what the frontend calls, and what shape of data it expects in response. **The backend repository's own docs are the actual source of truth** for the real implementation (see `backend-api-contract-technical.md` for exactly which files). This document should stay in sync with them, but if the two ever disagree, the backend docs win, and this doc should be updated to match.
 
+## The platform is now multi-league (2026-08-26)
+
+The site is no longer a tracker for one league — it can host several leagues running concurrently, each pulling from its own melee.gg organization. Every piece of data below (standings, stages, players, decklists, the final) belongs to exactly one league, and almost every public endpoint is now addressed as "for league X" first, "for season Y within it" second. A new public endpoint, the league list, powers the site's root landing page — a picker where a visitor chooses which league to browse before anything else loads.
+
 ## The shape of the data, in plain terms
 
-- **Overall league standings**: a ranked list of players for a given season, each with a total point score (summed across every regular stage they've played that season, not the final tournament) and how many stages they've attended. This powers the home page table.
-- **A single stage's results**: for one tournament (tappa) in a season, the list of players who played it, their final placement, and the points that placement earned them. A stage can be flagged as the season's final tournament, in which case it's shown differently (see below) and doesn't feed the points table.
-- **A player's profile**: one player's name, their overall total, and a breakdown of every stage they attended with their placement and points in each.
+- **The league list**: every active league on the platform, with its name and a stable URL slug — what the root landing page ("which league?") shows.
+- **Overall league standings**: a ranked list of players for a given league and season, each with a total point score (summed across every regular stage they've played that season, not the final tournament) and how many stages they've attended. This powers that league's standings page.
+- **A single stage's results**: for one tournament (tappa) in a league's season, the list of players who played it, their final placement, and the points that placement earned them. A stage can be flagged as the season's final tournament, in which case it's shown differently (see below) and doesn't feed the points table. A stage can also be flagged "excluded" by an admin (e.g. a test event that auto-synced by mistake) — excluded stages are hidden from standings/display without deleting anything.
+- **A player's profile**: one player's name, their overall total, and a breakdown of every stage they attended with their placement and points in each, within their league.
 - **A decklist**: which cards a player played in a given stage. Card details — name, mana cost, an image — are included directly in the decklist response, already resolved. The frontend never has to go and fetch card art itself; the backend has already looked that up (from Scryfall, the Magic card database) and cached it. A decklist can also be hidden (typically until its stage closes, to avoid spoiling the meta mid-event) — a hidden decklist's cards are not sent to the browser at all until an admin makes it visible.
 - **The season final**: at the end of a season, the top 8 players by points play a separate final tournament. Its results and the resulting "league champion" are shown on the site, but purely for display — the final does not change anyone's point total or the standings ranking.
-
-Two of these — the standings and stage endpoints — are now scoped to a **season**, since the site is meant to support running a fresh league each year rather than one league forever.
+- **A league's season archive**: the list of past seasons for a league, so a visitor can browse history, not just the current season.
 
 ## Admin access
 
-A small part of the site is not public: whoever runs the league (Mattia, and potentially other moderators later) can log in and, once authenticated, trigger a fresh sync from melee.gg, resolve cases where melee.gg's player data doesn't cleanly match an existing player in our records, and turn decklist visibility on or off. This requires a real login (email/password, not a hidden URL or a shared secret) and every one of those actions is rejected by the backend unless the request carries a valid logged-in session. Ordinary visitors never see or need this — it only matters for the person operating the site.
+A small part of the site is not public: whoever operates a league (or the whole platform) can log in and, once authenticated, perform a much larger set of actions than before — trigger a fresh sync, exclude/include a wrongly-synced stage, correct a placement or decklist entry, merge duplicate player profiles, manage a league's seasons, and (for the platform's one super-admin only) create/edit leagues and other admin accounts, and review an audit log of everything any admin has done. This requires a real login (email/password) and a short-lived session token; ordinary GitHub-Pages-style "it's just a public site" visitors never see or need any of this. See `security-fe-overview.md` for how the frontend handles the login/session mechanics, and `admin-panel-overview.md` for the full list of what an admin can do and who can do what.
 
 ## Loading and errors, from the user's perspective
 
